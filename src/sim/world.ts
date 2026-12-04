@@ -17,6 +17,7 @@ import {
   type StageId,
   type StatusType,
 } from '../data/types';
+import { DUSK_ERG_OPENING, getDuskErgOpeningChoices } from './duskErgOpening';
 import { createRng, type Rng } from './rng';
 import { SpatialHash } from './spatialHash';
 
@@ -535,7 +536,7 @@ export function createSimWorld(
     cooldownHaste: hero.stats.cooldownHaste * (1 + hasteLvl * 0.06),
     goldMult: stage.goldMult * (1 + greedLvl * 0.15),
     xp: 0,
-    xpToNext: 32,
+    xpToNext: stageId === DUSK_ERG_OPENING.stageId ? DUSK_ERG_OPENING.firstLevelXp : 32,
     level: 1,
     kills: 0,
     goldEarned: 0,
@@ -603,7 +604,7 @@ export function createSimWorld(
     arenaCenterX: 0,
     arenaCenterZ: 0,
     arenaRadius: WORLD_RADIUS,
-    spawnTimer: 0.35,
+    spawnTimer: stageId === DUSK_ERG_OPENING.stageId ? DUSK_ERG_OPENING.reinforcementAt : 0.35,
     eliteTimer: 48,
     nextEntityId: 1,
     activeAttackTokens: 0,
@@ -614,10 +615,16 @@ export function createSimWorld(
     spatial: new SpatialHash<EnemySim>(3.5),
   };
 
-  // Seed an immediate approachable opening pack (5 scarabs at 11-15m) so combat starts within 2s!
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.3;
-    spawnEnemyAt(world, 'sand_scarab', Math.cos(a) * 12.5, Math.sin(a) * 12.5);
+  if (stageId === DUSK_ERG_OPENING.stageId) {
+    for (const angle of DUSK_ERG_OPENING.openingAngles) {
+      const radius = DUSK_ERG_OPENING.openingRadius;
+      spawnEnemyAt(world, 'sand_scarab', Math.sin(angle) * radius, Math.cos(angle) * radius);
+    }
+  } else {
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + 0.3;
+      spawnEnemyAt(world, 'sand_scarab', Math.cos(angle) * 12.5, Math.sin(angle) * 12.5);
+    }
   }
 
   return world;
@@ -646,7 +653,7 @@ export function getScaledAbilityStats(def: AbilityDef, level: number, player: Pl
   return { damage, cooldown, count, radius };
 }
 
-export function findAvailableFusions(player: PlayerSim): Array<{
+export function findAvailableFusions(player: PlayerSim, allowOpeningPair = false): Array<{
   recipe: FusionRecipe;
   skillA: ActiveSkill;
   skillB: ActiveSkill;
@@ -670,7 +677,7 @@ export function findAvailableFusions(player: PlayerSim): Array<{
         (a.level >= FUSION_MIN_LEVEL && b.level >= FUSION_MIN_LEVEL) ||
         (a.level >= MAX_SKILL_LEVEL && b.level >= 2) ||
         (b.level >= MAX_SKILL_LEVEL && a.level >= 2);
-      if (!ready) continue;
+      if (!ready && !allowOpeningPair) continue;
 
       const recipe = findFusionForElements(defA.element, defB.element);
       if (recipe && !usedRecipes.has(recipe.id)) {
@@ -682,13 +689,26 @@ export function findAvailableFusions(player: PlayerSim): Array<{
   return results;
 }
 
+function canFuseOpeningPair(world: SimWorld): boolean {
+  const { player } = world;
+  return world.stageId === DUSK_ERG_OPENING.stageId
+    && player.level === 3
+    && player.skills.length === 2
+    && player.fusionsCreated.length === 0;
+}
+
 export function generateLevelUpChoices(world: SimWorld): LevelUpChoice[] {
   const { player, rng } = world;
+  if (world.stageId === DUSK_ERG_OPENING.stageId && player.level === 2 && player.skills.length === 1) {
+    const openingChoices = getDuskErgOpeningChoices(player.skills[0].abilityId);
+    if (openingChoices.length === 3) return openingChoices;
+  }
+
   const choices: LevelUpChoice[] = [];
   const usedIds = new Set<string>();
 
   // 1. If a Fusion is ready, ALWAYS present it as the flagship highlighted card!
-  const readyFusions = findAvailableFusions(player);
+  const readyFusions = findAvailableFusions(player, canFuseOpeningPair(world));
   if (readyFusions.length > 0) {
     const pick = readyFusions[0];
     const defA = ABILITIES[pick.skillA.abilityId];
@@ -866,7 +886,7 @@ export function applyLevelUpChoice(world: SimWorld, choiceId: string): FusionRec
   let fusedRecipe: FusionRecipe | null = null;
 
   if (choice.kind === 'fusion' && choice.fusionId) {
-    const ready = findAvailableFusions(player).find((r) => r.recipe.id === choice.fusionId);
+    const ready = findAvailableFusions(player, canFuseOpeningPair(world)).find((r) => r.recipe.id === choice.fusionId);
     if (ready) {
       // Remove the two component skills and add the fused superpower!
       player.skills = player.skills.filter(
@@ -1844,6 +1864,23 @@ function updateDirectorAndSpawns(world: SimWorld, dt: number): void {
     spawnEnemyAt(world, eliteType, player.x + Math.cos(a) * 20, player.z + Math.sin(a) * 20);
   }
 
+  // Author a second pack close to the player, then hand off to the regular director.
+  if (world.stageId === DUSK_ERG_OPENING.stageId && world.elapsedSec < DUSK_ERG_OPENING.regularWavesAt) {
+    world.spawnTimer -= dt;
+    if (world.spawnTimer <= 0) {
+      const direction = rng.range(0, Math.PI * 2);
+      for (let i = 0; i < 5; i++) {
+        const angle = direction + (i - 2) * 0.28;
+        const distance = 7.5 + Math.abs(i - 2) * 0.5;
+        const x = Math.max(-WORLD_RADIUS + 3, Math.min(WORLD_RADIUS - 3, player.x + Math.cos(angle) * distance));
+        const z = Math.max(-WORLD_RADIUS + 3, Math.min(WORLD_RADIUS - 3, player.z + Math.sin(angle) * distance));
+        spawnEnemyAt(world, i === 2 ? 'dune_stalker' : 'sand_scarab', x, z);
+      }
+      world.spawnTimer = DUSK_ERG_OPENING.regularWavesAt - world.elapsedSec;
+    }
+    return;
+  }
+
   // Regular waves with multi-knob difficulty ramp (spawn rate, pack size, archetype mix)
   world.spawnTimer -= dt;
   const maxActive = Math.min(85, 22 + world.wave * 7);
@@ -2718,7 +2755,9 @@ export function stepSim(world: SimWorld, rawDt: number, input: InputState): void
   if (player.xp >= player.xpToNext && world.phase === 'playing') {
     player.xp -= player.xpToNext;
     player.level += 1;
-    player.xpToNext = xpForNextLevel(player.level);
+    player.xpToNext = world.stageId === DUSK_ERG_OPENING.stageId && player.level === 2
+      ? DUSK_ERG_OPENING.secondLevelXp
+      : xpForNextLevel(player.level);
     world.pendingChoices = generateLevelUpChoices(world);
     world.phase = 'levelup';
     world.timeScale = 0.08;

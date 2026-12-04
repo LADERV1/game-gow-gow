@@ -177,6 +177,8 @@ test('camp economy unlocks heroes and buys permanent upgrades cleanly', () => {
 test('enemy KO transition plays dying timer before removal and loss state is reachable', () => {
   const save = createDefaultSave();
   const world = createSimWorld('ember_mage', 'dusk_erg', save, 101);
+  // Isolate the KO and defeat states from the stage's opening level-up.
+  sandboxClearEnemies(world);
   const foe = spawnEnemyAt(world, 'sand_scarab', 1.2, 0);
   foe.hp = 1;
 
@@ -199,6 +201,25 @@ test('enemy KO transition plays dying timer before removal and loss state is rea
   }
   assert.equal(world.phase, 'defeat');
   assert.equal(world.summary?.victory, false);
+});
+
+test('Dusk Erg offers three distinct opening elements and an early fusion for every hero', () => {
+  for (const hero of HEROES) {
+    const world = createSimWorld(hero.id, 'dusk_erg', createDefaultSave(), 101);
+    sandboxTriggerLevelUp(world);
+    assert.equal(world.pendingChoices.length, 3, hero.name);
+    assert.equal(new Set(world.pendingChoices.map((choice) => choice.element)).size, 3, hero.name);
+    assert.ok(world.pendingChoices.every((choice) => choice.kind === 'new_skill'), hero.name);
+
+    applyLevelUpChoice(world, world.pendingChoices[0].id);
+    assert.equal(findAvailableFusions(world.player).length, 0, hero.name);
+    sandboxTriggerLevelUp(world);
+    const fusion = world.pendingChoices.find((choice) => choice.kind === 'fusion');
+    assert.ok(fusion, hero.name);
+    assert.equal(applyLevelUpChoice(world, fusion.id)?.id, fusion.fusionId, hero.name);
+    assert.equal(world.player.skills.length, 1, hero.name);
+    assert.equal(world.phase, 'fusion_reveal', hero.name);
+  }
 });
 
 test('headless 180-second simulated run produces healthy progression with zero NaNs', () => {

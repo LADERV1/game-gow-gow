@@ -803,8 +803,11 @@ export function GameViewport(props: GameViewportProps) {
         const targetSwarmZoom = Math.max(0, Math.min(1, (world.enemies.length - 14) / 22));
         swarmZoom += (targetSwarmZoom - swarmZoom) * (1 - Math.exp(-2.4 * dt));
 
-        const camH = (isPortrait ? 22.8 : isShortLandscape ? 16.5 : 17.5) + swarmZoom * 2.6;
-        const camBack = (isPortrait ? 15.2 : isShortLandscape ? 12.2 : 13.5) + swarmZoom * 1.6;
+        const openingFocus = world.stageId === 'dusk_erg' && !reduceMotion
+          ? Math.max(0, 1 - world.elapsedSec / 18)
+          : 0;
+        const camH = (isPortrait ? 22.8 : isShortLandscape ? 16.5 : 17.5) + swarmZoom * 2.6 - openingFocus * 2.5;
+        const camBack = (isPortrait ? 15.2 : isShortLandscape ? 12.2 : 13.5) + swarmZoom * 1.6 - openingFocus * 1.4;
         const lookAheadX = p.vx * 0.22;
         const lookAheadZ = p.vz * 0.22;
 

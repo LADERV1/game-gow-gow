@@ -473,6 +473,7 @@ export default function App() {
       {(mode === 'playing' || mode === 'paused') && world && (
         <RunHud
           heroId={world.player.heroId}
+          stageId={world.stageId}
           hud={hud}
           joystick={joystick}
           muted={save.settings.muted}
@@ -561,6 +562,7 @@ export default function App() {
       {mode === 'playing' && simPhase === 'levelup' && world && world.pendingChoices.length > 0 && (
         <LevelUpModal
           level={world.player.level}
+          opening={world.stageId === 'dusk_erg' && world.player.level === 2 && world.player.skills.length === 1}
           choices={world.pendingChoices}
           onSelect={handleSelectLevelUp}
         />
@@ -593,7 +595,8 @@ export default function App() {
       {mode === 'gameover' && world?.summary && (
         <ResultsModal
           summary={world.summary}
-          onPlayAgain={() => startRun()}
+          discoveredFusions={save.discoveredFusions}
+          onPlayAgain={() => startRun(world.player.heroId, world.stageId)}
           onReturnCamp={() => {
             worldRef.current = null;
             soundEngine.stopMusic();

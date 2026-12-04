@@ -3,12 +3,13 @@ import { FlaskConical, Pause, Volume2, VolumeX } from 'lucide-react';
 import { ABILITIES } from '../data/abilities';
 import { FUSION_MAP } from '../data/fusions';
 import { HERO_MAP } from '../data/heroes';
-import { ELEMENT_META, type HeroId } from '../data/types';
+import { ELEMENT_META, type HeroId, type StageId } from '../data/types';
 import type { HudSnapshot, JoystickState } from '../render/GameViewport';
 import { CoinIcon, DashIcon, ElementIcon } from './Icons';
 
 interface RunHudProps {
   heroId: HeroId;
+  stageId: StageId;
   hud: HudSnapshot;
   joystick: JoystickState;
   muted: boolean;
@@ -29,6 +30,7 @@ function formatTimer(sec: number): string {
 
 export const RunHud = memo(function RunHud({
   heroId,
+  stageId,
   hud,
   joystick,
   muted,
@@ -244,6 +246,14 @@ export const RunHud = memo(function RunHud({
           </button>
         </div>
       </div>
+
+      {stageId === 'dusk_erg' && !hud.bossName && hud.level < 3 && (
+        <div className="pointer-events-none mx-auto mt-2 w-fit max-w-[88vw] border-b border-[#d59a4c]/65 bg-[#1a1025]/90 px-3 py-1.5 text-center text-xs font-bold text-[#fff1db]">
+          {hud.level === 1
+            ? (hud.kills === 0 ? 'Move into range to auto-attack' : 'Collect shards to choose a power')
+            : 'Collect shards to forge your fusion'}
+        </div>
+      )}
 
       {/* Centered Sub-Header Bars: Shrine Charging & Boss Health (never collide with top bar) */}
       {(hud.chargingShrine || hud.bossName) && (

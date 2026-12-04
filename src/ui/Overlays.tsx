@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { FlaskConical, Heart, RotateCcw, Shield, Skull, Sparkles, Swords, Trash2, Unlock, X, Zap } from 'lucide-react';
 import { ABILITIES, ALL_SKILL_IDS } from '../data/abilities';
 import { FUSION_RECIPES } from '../data/fusions';
@@ -15,13 +15,16 @@ import {
 import { getUpgradeCost } from '../sim/save';
 import type { RunSummary } from '../sim/world';
 import { CoinIcon, ElementIcon } from './Icons';
+import { FusionLead } from './FusionLead';
 
 export function LevelUpModal({
   level,
+  opening = false,
   choices,
   onSelect,
 }: {
   level: number;
+  opening?: boolean;
   choices: LevelUpChoice[];
   onSelect: (choiceId: string) => void;
 }) {
@@ -33,7 +36,7 @@ export function LevelUpModal({
             LEVEL {level} REACHED
           </div>
           <h2 className="font-display text-2xl sm:text-4xl text-[#f7efe4] mt-0.5">
-            Choose Your Desert Blessing
+            {opening ? 'Choose your second element' : 'Choose your upgrade'}
           </h2>
         </div>
 
@@ -111,10 +114,14 @@ export function FusionRevealModal({
   return (
     <div className="fixed inset-0 z-40 bg-[#080412]/82 flex items-center justify-center p-4">
       <div
-        className="zellige-card fusion-ready-card modal-pop-in rounded-2xl max-w-md w-full p-6 text-center flex flex-col items-center gap-4"
+        className="fusion-reveal zellige-card modal-pop-in rounded-2xl max-w-md max-h-[92dvh] overflow-y-auto touch-pan-y w-full p-5 text-center flex flex-col items-center gap-3 sm:p-6"
+        style={{
+          '--fusion-primary': `color-mix(in srgb, ${recipe.primaryColor} 35%, #150d22)`,
+          '--fusion-secondary': recipe.secondaryColor,
+        } as CSSProperties}
       >
         <div className="text-xs font-extrabold uppercase tracking-[0.3em] text-[#ffc247]">
-          ABILITY FUSION FORGED
+          Fusion forged
         </div>
 
         <div className="flex items-center justify-center gap-3">
@@ -137,7 +144,7 @@ export function FusionRevealModal({
           onClick={onDismiss}
           className="w-full py-3 rounded-lg font-display text-xl text-[#13091f] bg-[#ffc247] hover:brightness-105 cursor-pointer"
         >
-          UNLEASH FUSION
+          Unleash fusion
         </button>
       </div>
     </div>
@@ -201,10 +208,12 @@ export function PauseModal({
 
 export function ResultsModal({
   summary,
+  discoveredFusions,
   onPlayAgain,
   onReturnCamp,
 }: {
   summary: RunSummary;
+  discoveredFusions: readonly string[];
   onPlayAgain: () => void;
   onReturnCamp: () => void;
 }) {
@@ -216,7 +225,7 @@ export function ResultsModal({
   return (
     <div className="fixed inset-0 z-30 bg-[#080412]/82 flex items-center justify-center p-4">
       <div
-        className="zellige-card modal-pop-in rounded-2xl max-w-md w-full p-6 flex flex-col gap-4 text-center"
+        className="zellige-card modal-pop-in rounded-2xl max-w-md max-h-[92dvh] overflow-y-auto touch-pan-y w-full p-5 flex flex-col gap-3 text-center sm:p-6"
         style={{ borderColor: summary.victory ? '#ffc247aa' : '#e63e5488' }}
       >
         <div>
@@ -260,6 +269,13 @@ export function ResultsModal({
             <span>Boss Left: {summary.bossHpPct}%</span>
           )}
         </div>
+
+        {summary.stageId === 'dusk_erg' && (
+          <FusionLead
+            starterAbilityId={hero.startingSkillId}
+            discoveredFusions={[...discoveredFusions, ...summary.fusionsCreated]}
+          />
+        )}
 
         <div className="flex flex-col sm:flex-row gap-2.5 mt-1">
           <button

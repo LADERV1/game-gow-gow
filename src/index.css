@@ -58,6 +58,12 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+.fusion-reveal {
+  background: radial-gradient(ellipse at 50% 5%, var(--fusion-primary, #b86d32) 0%, #24152f 43%, #150d22 78%);
+  border-color: var(--fusion-secondary, #ffc247);
+  box-shadow: 0 0 0 4px #150d22, 0 18px 70px #05020c, inset 0 0 38px #ffc2471a;
+}
+
 .expedition-start {
   background: linear-gradient(165deg, #ffe1a1, #e4a845 65%, #c77732);
   border: 1px solid #ffe1a1;
