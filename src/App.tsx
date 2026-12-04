@@ -1,8 +1,9 @@
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from './audio/sound';
 import { HEROES } from './data/heroes';
 import { STAGE_MAP, STAGES } from './data/stages';
-import type { HeroId, SaveData, StageId } from './data/types';
+import type { HeroId, SaveData, StageId, WardenHeadgear } from './data/types';
 import {
   GameViewport,
   type HudSnapshot,
@@ -37,6 +38,8 @@ import {
   TestInsideModal,
 } from './ui/Overlays';
 import { RunHud } from './ui/RunHud';
+
+const showSandbox = !Capacitor.isNativePlatform();
 
 type GameMode = 'title' | 'playing' | 'paused' | 'gameover';
 type CampModal = 'none' | 'forge' | 'codex' | 'settings';
@@ -110,6 +113,18 @@ export default function App() {
     document.documentElement.dataset.reduceMotion = String(save.settings.reduceMotion);
   }, [save.settings]);
 
+  useEffect(() => {
+    const pauseWhenHidden = () => {
+      if (document.hidden && mode === 'playing') {
+        actionQueueRef.current.dash = false;
+        actionQueueRef.current.signature = false;
+        setMode('paused');
+      }
+    };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+  }, [mode]);
+
   // Mirror game state machine to document.body.dataset.state
   useEffect(() => {
     document.body.dataset.state = mode;
@@ -144,6 +159,7 @@ export default function App() {
         hp: Math.round(world.player.hp),
         maxHp: Math.round(world.player.maxHp),
         stageName: STAGE_MAP[stageId].name,
+        xpToNext: world.player.xpToNext,
         minimapShrines: world.shrines.map((sh) => ({
           x: sh.x,
           z: sh.z,
@@ -401,6 +417,7 @@ export default function App() {
         selectedStage={save.selectedStage}
         showcaseAnim={showcaseAnim}
         worldRef={worldRef}
+        wardenHeadgear={save.wardenHeadgear ?? 'sun-helm'}
         quality={save.settings.quality}
         reduceMotion={save.settings.reduceMotion}
         onHudUpdate={setHud}
@@ -420,10 +437,18 @@ export default function App() {
             setShowcaseAnim(next);
           }}
           onSelectPreviewHero={handleSelectPreviewHero}
+          onSelectHeadgear={(wardenHeadgear: WardenHeadgear) => {
+            soundEngine.playUiClick();
+            setSave((previous) => {
+              const next = { ...previous, wardenHeadgear };
+              persistSaveData(next);
+              return next;
+            });
+          }}
           onUnlockHero={handleUnlockHero}
           onSelectStage={handleSelectStage}
           onStartRun={() => startRun()}
-          onTestInside={() => startRun(previewHero, save.selectedStage, true)}
+          onTestInside={showSandbox ? () => startRun(previewHero, save.selectedStage, true) : undefined}
           onPreviewCast={() => {
             soundEngine.unlock();
             actionQueueRef.current.previewCast = true;
@@ -455,7 +480,7 @@ export default function App() {
           onDashClick={handleDashClick}
           onSignatureClick={handleSignatureClick}
           onPauseClick={handlePauseClick}
-          onOpenTest={handleOpenTest}
+          onOpenTest={showSandbox ? handleOpenTest : undefined}
           onToggleMute={handleToggleMute}
         />
       )}

@@ -16,7 +16,7 @@ interface RunHudProps {
   onDashClick: () => void;
   onSignatureClick: () => void;
   onPauseClick: () => void;
-  onOpenTest: () => void;
+  onOpenTest?: () => void;
   onToggleMute: () => void;
 }
 
@@ -202,7 +202,7 @@ export const RunHud = memo(function RunHud({
 
         {/* Top-Right Utility Controls */}
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button
+          {onOpenTest && <button
             type="button"
             tabIndex={-1}
             onPointerDown={(e) => {
@@ -215,7 +215,7 @@ export const RunHud = memo(function RunHud({
           >
             <FlaskConical size={15} className="text-[#3de6ff]" />
             <span className="hidden sm:inline text-xs font-extrabold uppercase tracking-wider">Test</span>
-          </button>
+          </button>}
           <button
             type="button"
             tabIndex={-1}

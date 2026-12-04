@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -6,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { HERO_MAP } from '../data/heroes';
 import { STAGE_MAP } from '../data/stages';
-import type { HeroId, StageId } from '../data/types';
+import type { HeroId, StageId, WardenHeadgear } from '../data/types';
 import { soundEngine } from '../audio/sound';
 import {
   drainSimEvents,
@@ -74,6 +75,7 @@ export interface GameViewportProps {
   selectedStage: StageId;
   showcaseAnim: ShowcaseAnimMode;
   worldRef: React.MutableRefObject<SimWorld | null>;
+  wardenHeadgear: WardenHeadgear;
   quality: 'auto' | 'high' | 'low';
   reduceMotion: boolean;
   onHudUpdate: (snap: HudSnapshot) => void;
@@ -565,7 +567,9 @@ export function GameViewport(props: GameViewportProps) {
         return true;
       },
     };
-    (window as unknown as { __sim?: typeof simApi }).__sim = simApi;
+    if (!Capacitor.isNativePlatform()) {
+      (window as unknown as { __sim?: typeof simApi }).__sim = simApi;
+    }
 
     const tick = () => {
       if (stopped) return;
@@ -636,6 +640,8 @@ export function GameViewport(props: GameViewportProps) {
           life: 0.85,
         });
       }
+
+      heroRig.setHeadgear?.(propsRef.current.wardenHeadgear);
 
       // Hot-swap stage palette, obstacles & shrines
       const targetStageId = !isShowcase && world ? world.stageId : selectedStage;

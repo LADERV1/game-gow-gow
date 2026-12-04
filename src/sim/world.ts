@@ -535,7 +535,7 @@ export function createSimWorld(
     cooldownHaste: hero.stats.cooldownHaste * (1 + hasteLvl * 0.06),
     goldMult: stage.goldMult * (1 + greedLvl * 0.15),
     xp: 0,
-    xpToNext: 55,
+    xpToNext: 32,
     level: 1,
     kills: 0,
     goldEarned: 0,
@@ -2718,7 +2718,7 @@ export function stepSim(world: SimWorld, rawDt: number, input: InputState): void
   if (player.xp >= player.xpToNext && world.phase === 'playing') {
     player.xp -= player.xpToNext;
     player.level += 1;
-    player.xpToNext = Math.round(55 + player.level * 26 + player.level * player.level * 3.5);
+    player.xpToNext = xpForNextLevel(player.level);
     world.pendingChoices = generateLevelUpChoices(world);
     world.phase = 'levelup';
     world.timeScale = 0.08;
@@ -2743,11 +2743,17 @@ export function drainSimEvents(world: SimWorld): SimEvent[] {
   return copy;
 }
 
+function xpForNextLevel(level: number): number {
+  const base = 55 + level * 26 + level * level * 3.5;
+  // Bring the first build choices forward and restore the original curve by level five.
+  return Math.round(base * Math.min(1, 0.5 + level * 0.1));
+}
+
 export function sandboxTriggerLevelUp(world: SimWorld): void {
   const { player } = world;
   player.level += 1;
   player.xp = 0;
-  player.xpToNext = Math.round(55 + player.level * 26 + player.level * player.level * 3.5);
+  player.xpToNext = xpForNextLevel(player.level);
   world.pendingChoices = generateLevelUpChoices(world);
   world.phase = 'levelup';
   world.timeScale = 0.08;

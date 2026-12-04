@@ -133,12 +133,24 @@ export function buildSandWarden(fx: FxSystem): HeroRig {
           })
         );
         const helmet = buildKnightHelmet(pal);
-        bones.head.add(helmet.group);
+        const oasisHelmet = buildKnightHelmet({ ...pal, steel: 0x449a92, crimson: 0xf4d48a });
+        for (const gear of [helmet, oasisHelmet]) {
+          // Keep each accessory separate from the batched face geometry.
+          gear.group.userData.dynamic = true;
+          bones.head.add(gear.group);
+        }
+        oasisHelmet.group.visible = false;
 
         const starTint = new THREE.Color(0xffe2a0);
         return {
+          setHeadgear: (choice) => {
+            helmet.group.visible = choice === 'sun-helm';
+            oasisHelmet.group.visible = choice === 'oasis-helm';
+          },
           onFrame: (ctx) => {
-            helmet.plume.rotation.x = ctx.plumeSpring + Math.sin(ctx.time * 2.6) * 0.06;
+            const sway = ctx.plumeSpring + Math.sin(ctx.time * 2.6) * 0.06;
+            helmet.plume.rotation.x = sway;
+            oasisHelmet.plume.rotation.x = sway;
             const energyBoost = (ctx.attackActive ? 0.8 : 0) + (ctx.castNorm >= 0.26 && ctx.castNorm <= 0.56 ? 0.95 : 0);
             (chestStar.material as THREE.MeshBasicMaterial).color
               .copy(starTint)

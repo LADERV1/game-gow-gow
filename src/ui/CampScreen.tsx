@@ -1,8 +1,10 @@
 import { BookOpen, Flame, FlaskConical, Lock, Play, Settings, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { HEROES, HERO_MAP } from '../data/heroes';
 import { STAGES } from '../data/stages';
-import { ELEMENT_META, type HeroId, type SaveData, type StageId } from '../data/types';
+import { ELEMENT_META, type HeroId, type SaveData, type StageId, type WardenHeadgear } from '../data/types';
 import type { ShowcaseAnimMode } from '../render/GameViewport';
+import { HeroInspector } from './HeroInspector';
+import { StageSelector } from './StageSelector';
 import { CoinIcon, ElementIcon, EmberDunesLogo } from './Icons';
 
 interface CampScreenProps {
@@ -10,11 +12,12 @@ interface CampScreenProps {
   previewHeroId: HeroId;
   showcaseAnim: ShowcaseAnimMode;
   onSelectShowcaseAnim: (mode: ShowcaseAnimMode) => void;
+  onSelectHeadgear: (choice: WardenHeadgear) => void;
   onSelectPreviewHero: (id: HeroId) => void;
   onUnlockHero: (id: HeroId) => void;
   onSelectStage: (id: StageId) => void;
   onStartRun: () => void;
-  onTestInside: () => void;
+  onTestInside?: () => void;
   onPreviewCast: () => void;
   onOpenForge: () => void;
   onOpenCodex: () => void;
@@ -28,6 +31,7 @@ export function CampScreen({
   showcaseAnim,
   onSelectShowcaseAnim,
   onSelectPreviewHero,
+  onSelectHeadgear,
   onUnlockHero,
   onSelectStage,
   onStartRun,
@@ -42,6 +46,7 @@ export function CampScreen({
   const isUnlocked = save.unlockedHeroes.includes(previewHeroId);
   const canAfford = save.gold >= hero.unlockCost;
   const elMeta = ELEMENT_META[hero.element];
+  const stage = STAGES.find((candidate) => candidate.id === save.selectedStage) ?? STAGES[0];
 
   return (
     <div
@@ -69,7 +74,7 @@ export function CampScreen({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
-          <button
+          {onTestInside && <button
             type="button"
             onClick={onTestInside}
             aria-label="Test Inside"
@@ -77,7 +82,7 @@ export function CampScreen({
           >
             <FlaskConical size={16} className="text-[#3de6ff]" />
             <span className="hidden sm:inline">Test Inside</span>
-          </button>
+          </button>}
           <button
             type="button"
             onClick={onOpenForge}
@@ -118,7 +123,7 @@ export function CampScreen({
       {/* Middle Region: Upper/Left stays wide open for 3D Hero Showcase turntable */}
       <div className="flex-1 min-h-0 flex items-end sm:items-center justify-end">
         <aside
-          className="pointer-events-auto zellige-panel rounded-xl w-full sm:w-[318px] p-2.5 sm:p-4 [@media(max-height:480px)]:p-2.5 flex flex-col gap-2 sm:gap-2.5 [@media(max-height:480px)]:gap-1.5"
+          className="pointer-events-auto zellige-panel rounded-xl max-h-full overflow-y-auto touch-pan-y w-full sm:w-[318px] p-2.5 sm:p-4 [@media(max-height:480px)]:p-2.5 flex flex-col gap-2 sm:gap-2.5 [@media(max-height:480px)]:gap-1.5"
           style={{ borderColor: `${hero.accent}55` }}
         >
           {/* Hero Header */}
@@ -142,7 +147,7 @@ export function CampScreen({
             </span>
           </div>
 
-          <p className="hidden sm:block [@media(max-height:540px)]:hidden text-xs leading-relaxed text-[#dfd3e8]">
+          <p className="hidden lg:block [@media(max-height:640px)]:hidden text-xs leading-relaxed text-[#dfd3e8]">
             {hero.blurb}
           </p>
 
@@ -170,64 +175,13 @@ export function CampScreen({
             ))}
           </div>
 
-          {/* Signature & Passive Summary (Desktop tall viewports only) */}
-          <div className="hidden sm:flex [@media(max-height:600px)]:hidden flex-col gap-1.5 border-t border-white/10 pt-2 text-xs">
-            <div>
-              <span className="font-bold uppercase tracking-wider text-[10px] text-[#ffc247]">
-                Signature · {hero.signatureName}
-              </span>
-              <p className="text-[#cfc2db] leading-snug">{hero.signatureDesc}</p>
-            </div>
-            <div>
-              <span className="font-bold uppercase tracking-wider text-[10px] text-[#bfb0cb]">
-                Passive · {hero.passiveName}
-              </span>
-              <p className="text-[#bfb0cb] leading-snug">{hero.passiveDesc}</p>
-            </div>
-          </div>
+          <HeroInspector
+            hero={hero}
+            headgear={save.wardenHeadgear ?? 'sun-helm'}
+            onSelectHeadgear={onSelectHeadgear}
+          />
 
-          {/* 4-Stage Desert Map Selector */}
-          <div className="border-t border-white/10 pt-1.5 sm:pt-2">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#bfb0cb] mb-1">
-              <span>Desert Stage</span>
-              <span className="text-[#ffc247]">
-                {STAGES.find((s) => s.id === save.selectedStage)?.tierLabel ?? ''}
-              </span>
-            </div>
-            <p className="hidden sm:block [@media(max-height:540px)]:hidden text-[10px] text-[#d6c8e4] truncate mb-1.5">
-              {STAGES.find((s) => s.id === save.selectedStage)?.subtitle ?? ''}
-            </p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {STAGES.map((st, idx) => {
-                const locked = idx > save.highestStageIndex;
-                const active = save.selectedStage === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    disabled={locked}
-                    onClick={() => onSelectStage(st.id)}
-                    className={`px-2 py-1 sm:py-1.5 rounded-lg text-left border transition ${
-                      locked
-                        ? 'opacity-45 border-white/10 bg-[#120a1f] text-[#8d7d9c] cursor-not-allowed'
-                        : active
-                        ? 'border-[#ffc247] bg-[#2a1b40] text-[#fff6df] cursor-pointer'
-                        : 'border-white/15 bg-[#191029] text-[#d0c3dc] hover:border-white/35 cursor-pointer'
-                    }`}
-                  >
-                    <div className="text-[11px] font-bold leading-tight truncate flex items-center justify-between gap-1">
-                      <span className="truncate">{st.name}</span>
-                      {locked && <Lock size={10} className="shrink-0 opacity-75" />}
-                    </div>
-                    <div className="text-[9px] font-semibold text-[#bfb0cb] flex items-center justify-between mt-0.5 tabular-nums">
-                      <span>{st.tierLabel}</span>
-                      <span className="text-[#ffc247]">{st.goldMult}x Gold</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <StageSelector stage={stage} highestStageIndex={save.highestStageIndex} onSelectStage={onSelectStage} />
 
           {/* Compact Keyframe Animation Preview Bar */}
           <div className="grid grid-cols-4 gap-1 border-t border-white/10 pt-1.5">
@@ -259,7 +213,7 @@ export function CampScreen({
           </div>
 
           {/* Action Row: Side-by-side on mobile & short landscape, stacked on desktop */}
-          <div className="flex flex-row sm:flex-col [@media(max-height:480px)]:flex-row gap-1.5">
+          <div className="sticky -bottom-2.5 z-10 flex flex-row gap-1.5 bg-[#150d22] py-1 sm:-bottom-4 sm:flex-col [@media(max-height:480px)]:-bottom-2.5 [@media(max-height:480px)]:flex-row">
             <button
               type="button"
               onClick={onPreviewCast}
@@ -277,11 +231,13 @@ export function CampScreen({
                 type="button"
                 data-start="true"
                 onClick={onStartRun}
-                className="flex-1 sm:w-full py-2.5 sm:py-3 min-h-[46px] rounded-lg font-display text-lg sm:text-xl tracking-wide text-[#13091f] flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-lg"
-                style={{ backgroundColor: hero.accent }}
+                className="expedition-start flex-1 sm:w-full py-2 px-2 min-h-[50px] rounded-md text-[#28140f] flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Play size={18} fill="#13091f" />
-                <span>ENTER THE DUNES</span>
+                <span className="text-left leading-tight">
+                  <span className="block font-display text-lg sm:text-xl">Enter the dunes</span>
+                  <span className="block text-[11px] font-bold">{stage.name}</span>
+                </span>
               </button>
             ) : (
               <button

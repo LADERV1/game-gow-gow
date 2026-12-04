@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { HeroId } from '../../data/types';
+import type { HeroId, WardenHeadgear } from '../../data/types';
 import { RigAnimator, type HeroAnimState } from '../anim/animator';
 import { applyPoseToRig, bakeRestPose, createHumanoidRig, type HumanoidRig, type RigProportions } from '../anim/skeleton';
 import { ALL_BONE_IDS, type HeroAnimProfile } from '../anim/types';
@@ -11,6 +11,7 @@ export type { HeroAnimState };
 export interface HeroRig {
   heroId: HeroId;
   root: THREE.Group;
+  setHeadgear?: (choice: WardenHeadgear) => void;
   update: (
     time: number,
     dt: number,
@@ -64,6 +65,7 @@ export interface HeroAssemblySpec {
   animProfile: HeroAnimProfile;
   /** Mounts reusable parts/weapons onto the standardized HumanoidRig sockets */
   mountParts: (rig: HumanoidRig) => {
+    setHeadgear?: HeroRig['setHeadgear'];
     /** Optional per-frame secondary motion & glow callback (halo spin, flame flicker, scarf wave) */
     onFrame?: (ctx: HeroFrameContext) => void;
     /** Optional clip event handler for synced signature cast FX ('cast_slash', 'cast_impact', etc.) */
@@ -104,6 +106,7 @@ export function assembleHero(spec: HeroAssemblySpec, fx: FxSystem): HeroRig {
   return {
     heroId: spec.heroId,
     root: rig.root,
+    setHeadgear: hooks.setHeadgear,
     castDuration: spec.animProfile.castDuration,
     cast: () => animator.triggerCast(),
     triggerAttack: () => animator.triggerAttack(),

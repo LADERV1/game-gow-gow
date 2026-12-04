@@ -1,0 +1,8 @@
+{
+  "appId": "com.laderv1.emberdunes",
+  "appName": "Ember Dunes",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0d0818"
+  }
+}

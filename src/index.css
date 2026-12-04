@@ -19,7 +19,7 @@
   --sand-mid: #6a4558;
   --accent: #ffc247;
   --font-display: 'Rakkas', Georgia, serif;
-  --font-body: 'Figtree', system-ui, -apple-system, sans-serif;
+  --font-body: 'Figtree Variable', system-ui, -apple-system, sans-serif;
   --dur-fast: 130ms;
   --dur-med: 220ms;
   --dur-spring: 360ms;
@@ -47,7 +47,26 @@ body,
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+canvas {
   touch-action: none;
+}
+
+button:focus-visible {
+  outline: 2px solid #ffe1a1;
+  outline-offset: 3px;
+}
+
+.expedition-start {
+  background: linear-gradient(165deg, #ffe1a1, #e4a845 65%, #c77732);
+  border: 1px solid #ffe1a1;
+  box-shadow: 0 4px 0 #784527, 0 10px 24px #0d0818aa;
+}
+
+.expedition-start:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #784527;
 }
 
 .font-display {
