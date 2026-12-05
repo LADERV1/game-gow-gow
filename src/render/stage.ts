@@ -1,3 +1,4 @@
+import duskSandUrl from '../assets/terrain/dusk-erg-sand.webp';
 import * as THREE from 'three';
 import { STAGE_MAP } from '../data/stages';
 import type { StageId } from '../data/types';
@@ -296,9 +297,16 @@ export class DesertStage {
     //    - Procedural sand-drift masking so wind-blown sand creeps naturally over stone edges
     //    - Crisp carved stone curbing & subtle inlaid brass geometry (NO blurry orange rings or dark bathroom tile!)
     const sandTex = buildSeamlessSandTexture();
+    const duskSandReady = { value: 0 };
+    const duskSand = new THREE.TextureLoader().load(duskSandUrl, () => { duskSandReady.value = 1; });
+    duskSand.wrapS = duskSand.wrapT = THREE.MirroredRepeatWrapping;
+    duskSand.anisotropy = 2;
+
     this.groundMat = new THREE.ShaderMaterial({
       uniforms: {
         uTex: { value: sandTex },
+        uDuskSand: { value: duskSand },
+        uDuskSandReady: duskSandReady,
         uTint: { value: new THREE.Color(0xe0a27e) },
         uStoneColor: { value: new THREE.Color(0x9b6d62) },
         uStoneLight: { value: new THREE.Color(0xc2917b) },
@@ -306,6 +314,7 @@ export class DesertStage {
         uEdgeColor: { value: new THREE.Color(0x221330) },
         uCenter: { value: new THREE.Vector2(0, 0) },
         uShowcase: { value: 1.0 },
+        uDuskErg: { value: 0.0 },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -317,6 +326,8 @@ export class DesertStage {
       `,
       fragmentShader: `
         uniform sampler2D uTex;
+        uniform sampler2D uDuskSand;
+        uniform float uDuskSandReady;
         uniform vec3 uTint;
         uniform vec3 uStoneColor;
         uniform vec3 uStoneLight;
@@ -324,6 +335,7 @@ export class DesertStage {
         uniform vec3 uEdgeColor;
         uniform vec2 uCenter;
         uniform float uShowcase;
+        uniform float uDuskErg;
         varying vec3 vWorldPos;
 
         float hash21(vec2 p) {
@@ -358,7 +370,21 @@ export class DesertStage {
           // Fine wind-drift noise for organic sand encroaching over ancient stonework
           float driftNoise = vnoise(p * 0.18) * 0.65 + vnoise(p * 0.45) * 0.35;
 
-          if (uShowcase < 0.5) {
+          if (uShowcase < 0.5 && uDuskErg > 0.5) {
+            // Sand owns the center. Buried sandstone and wind marks lead toward the landmarks.
+            float drift = vnoise(p * 0.34);
+            vec3 materialA = texture2D(uDuskSand, p * 0.063 + vec2(0.41, 0.28)).rgb;
+            vec3 materialB = texture2D(uDuskSand, p.yx * 0.031 + vec2(0.65, 0.62)).rgb;
+            vec3 paintedSand = mix(materialA, materialB, 0.28);
+            vec3 duskTint = paintedSand * vec3(0.55, 0.58, 0.68) + vec3(0.020, 0.022, 0.046);
+            vec3 quietSand = mix(vec3(0.40, 0.28, 0.20), duskTint, uDuskSandReady);
+            quietSand *= 0.86 + 0.17 * driftNoise + 0.06 * drift;
+            vec2 roadDist = abs(p + vec2((driftNoise - 0.5) * 2.0));
+            float roads = 1.0 - smoothstep(1.4, 3.2, min(roadDist.x, roadDist.y));
+            roads *= smoothstep(4.5, 9.8, length(p)) * (1.0 - smoothstep(28.0, 39.0, length(p)));
+            float exposedRock = smoothstep(0.49, 0.81, driftNoise) * roads;
+            sand = mix(quietSand, mix(uStoneColor, uStoneLight, drift), exposedRock * 0.42);
+          } else if (uShowcase < 0.5) {
             float rOrigin = length(p);
 
             // Central Maghrebi Courtyard (r < 13.8m)
@@ -545,12 +571,13 @@ export class DesertStage {
     this.skyMat.uniforms.uMid.value.setHex(stage.skyMid);
     this.groundMat.uniforms.uEdgeColor.value.setHex(stage.fogColor);
     this.groundMat.uniforms.uAccentColor.value.setHex(stage.accentHex);
+    this.groundMat.uniforms.uDuskErg.value = stageId === 'dusk_erg' ? 1.0 : 0.0;
 
     if (stageId === 'dusk_erg') {
       // Sun-baked apricot/terracotta Sahara dunes + warm sandstone courtyard
-      this.groundMat.uniforms.uTint.value.setHex(0xe2a680);
-      this.groundMat.uniforms.uStoneColor.value.setHex(0x8a5f58);
-      this.groundMat.uniforms.uStoneLight.value.setHex(0xb88674);
+      this.groundMat.uniforms.uTint.value.setHex(0xc7a38b);
+      this.groundMat.uniforms.uStoneColor.value.setHex(0x78685e);
+      this.groundMat.uniforms.uStoneLight.value.setHex(0xa59481);
       (this.mesaInstanced.material as THREE.MeshToonMaterial).color.setHex(0x754454);
     } else if (stageId === 'sunken_oasis') {
       // Sunlit pale travertine sand + turquoise-veined oasis limestone

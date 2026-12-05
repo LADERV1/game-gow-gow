@@ -1,3 +1,4 @@
+import { WARDEN_SHIELD_DASH } from './wardenDash';
 import {
   ANIM_CLIPS,
   blendPoseBuffers,
@@ -105,7 +106,7 @@ export class RigAnimator {
   private getBaseClipForState(state: HeroAnimState): AnimClip {
     if (state === 'dead') return ANIM_CLIPS.dead;
     if (state === 'hit') return ANIM_CLIPS.hit;
-    if (state === 'dash') return ANIM_CLIPS.dash;
+    if (state === 'dash') return this.profile.dashStyle === 'shield' ? WARDEN_SHIELD_DASH : ANIM_CLIPS.dash;
     if (state === 'run') return this.profile.hovers ? ANIM_CLIPS.hover_run : ANIM_CLIPS.run;
     return this.profile.hovers ? ANIM_CLIPS.hover_idle : ANIM_CLIPS.idle;
   }
@@ -119,10 +120,10 @@ export class RigAnimator {
     return 0.17;
   }
 
-  triggerAttack(): void {
+  triggerAttack(authoredClip?: AnimClip): void {
     // Don't interrupt an active signature cast with a light auto-attack
     if (this.isCastActive()) return;
-    const clip = getAttackClip(this.profile.attackStyle, this.comboToggle);
+    const clip = authoredClip ?? getAttackClip(this.profile.attackStyle, this.comboToggle);
     this.comboToggle = this.comboToggle === 0 ? 1 : 0;
     this.action.clip = clip;
     this.action.time = 0;
@@ -142,6 +143,12 @@ export class RigAnimator {
 
   isCastActive(): boolean {
     return this.action.clip !== null && this.action.clip.id.startsWith('cast_');
+  }
+
+  cancelAction(): void {
+    this.action.clip = null;
+    this.action.time = 0;
+    this.action.firedEvents.clear();
   }
 
   isAttackActive(): boolean {
@@ -258,7 +265,7 @@ export class RigAnimator {
       sampleClip(clip, norm, this.actionBuf);
       // Full-body cast while stationary OR upper-body masked while running so legs never freeze!
       const isMoving = baseState === 'run' || baseState === 'dash';
-      const useUpperMask = clip.mask === 'upperBody' || isMoving;
+      const useUpperMask = clip.mask === 'upperBody' || (isMoving && !(baseState === 'dash' && clip.fullBodyDuringDash));
       blendPoseBuffers(this.finalPose, this.actionBuf, weight, useUpperMask ? UPPER_BODY_BONES : undefined);
 
       if (this.action.time >= dur) {

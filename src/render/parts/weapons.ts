@@ -108,9 +108,9 @@ export function buildJambiyaDagger(pal: JambiyaPalette, side: -1 | 1 = 1): THREE
     0.11,
     0,
     0,
+    side < 0 ? Math.PI : 0,
     0,
-    0,
-    side,
+    1,
     1,
     1
   );
@@ -129,6 +129,10 @@ export function buildEmberStaff(pal: { wood: number; gold: number; ember: number
   const staff = new THREE.Group();
   place(staff, part(geo.cyl(0.038, 0.052, 1.96, 12), pal.wood, { specAmt: 0.25 }), 0, 0.98, 0);
   place(staff, part(geo.sph(0.07, 12, 10), pal.gold, { specAmt: 0.95 }), 0, 0.03, 0);
+  place(staff, part(geo.cyl(.055,.061,.37,12),0x44314a),0,.83,0);
+  for(const y of [.62,.69,.97,1.04,1.58,1.67]){
+    place(staff,part(geo.tor(.052,.012),pal.gold,{ink:0}),0,y,0,Math.PI/2);
+  }
   place(staff, part(geo.tor(0.1, 0.03), pal.gold, { specAmt: 0.95 }), 0, 1.76, 0, Math.PI / 2, 0, 0);
   place(staff, part(crescentGeo(0.28, 0.055), pal.gold, { specAmt: 0.98, ink: 0.015 }), 0, 2.04, 0, 0, 0, -Math.PI / 2);
 

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from './audio/sound';
 import { HEROES } from './data/heroes';
 import { STAGE_MAP, STAGES } from './data/stages';
-import type { HeroId, SaveData, StageId, WardenHeadgear } from './data/types';
+import type { HeroId, SaveData, StageId, WardenHeadgear, WardenOutfit } from './data/types';
 import {
   GameViewport,
   type HudSnapshot,
@@ -418,6 +418,7 @@ export default function App() {
         showcaseAnim={showcaseAnim}
         worldRef={worldRef}
         wardenHeadgear={save.wardenHeadgear ?? 'sun-helm'}
+        wardenOutfit={save.wardenOutfit ?? 'sun-forged'}
         quality={save.settings.quality}
         reduceMotion={save.settings.reduceMotion}
         onHudUpdate={setHud}
@@ -437,6 +438,14 @@ export default function App() {
             setShowcaseAnim(next);
           }}
           onSelectPreviewHero={handleSelectPreviewHero}
+          onSelectOutfit={(wardenOutfit: WardenOutfit) => {
+            soundEngine.playUiClick();
+            setSave((previous) => {
+              const next = { ...previous, wardenOutfit };
+              persistSaveData(next);
+              return next;
+            });
+          }}
           onSelectHeadgear={(wardenHeadgear: WardenHeadgear) => {
             soundEngine.playUiClick();
             setSave((previous) => {

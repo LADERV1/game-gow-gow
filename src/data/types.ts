@@ -238,10 +238,12 @@ export interface CampUpgradeDef {
   statPerLevelLabel: string;
 }
 
-export type WardenHeadgear = 'sun-helm' | 'oasis-helm' | 'bare';
+export type WardenHeadgear = 'sun-helm' | 'oasis-helm' | 'desert-hood' | 'bare';
+export type WardenOutfit = 'sun-forged' | 'salt-road';
 
 export interface SaveData {
   wardenHeadgear?: WardenHeadgear;
+  wardenOutfit?: WardenOutfit;
   version: number;
   gold: number;
   unlockedHeroes: HeroId[];
@@ -313,5 +315,6 @@ export interface SimEvent {
   value?: number;
   crit?: boolean;
   label?: string;
+  abilityId?: string;
   element?: ElementType;
 }

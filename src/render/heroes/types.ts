@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { HeroId, WardenHeadgear } from '../../data/types';
 import { RigAnimator, type HeroAnimState } from '../anim/animator';
 import { applyPoseToRig, bakeRestPose, createHumanoidRig, type HumanoidRig, type RigProportions } from '../anim/skeleton';
-import { ALL_BONE_IDS, type HeroAnimProfile } from '../anim/types';
+import { ALL_BONE_IDS, type HeroAnimProfile, type AnimClip } from '../anim/types';
 import type { FxSystem } from '../fx';
 import { mergeStaticMeshes } from '../kit';
 
@@ -21,7 +21,11 @@ export interface HeroRig {
     turnBank?: number
   ) => void;
   cast: () => void;
-  triggerAttack: () => void;
+  triggerAttack: (clip?: AnimClip) => void;
+  cancelAction: () => void;
+  getAttackOrigin: () => THREE.Vector3;
+  aimPoint?: THREE.Vector3;
+  onActionEvent?: (event: string) => boolean;
   castDuration: number;
   getActiveClipName: () => string;
 }
@@ -52,6 +56,7 @@ export interface HeroFrameContext {
   isRun: boolean;
   isDash: boolean;
   castNorm: number;
+  clipName: string;
   attackActive: boolean;
   capeSpring: number;
   plumeSpring: number;
@@ -65,11 +70,13 @@ export interface HeroAssemblySpec {
   animProfile: HeroAnimProfile;
   /** Mounts reusable parts/weapons onto the standardized HumanoidRig sockets */
   mountParts: (rig: HumanoidRig) => {
+    attackOrigin?: THREE.Object3D;
+    aimWeapon?: (target: THREE.Vector3, phase: number, clipName: string) => void;
     setHeadgear?: HeroRig['setHeadgear'];
     /** Optional per-frame secondary motion & glow callback (halo spin, flame flicker, scarf wave) */
     onFrame?: (ctx: HeroFrameContext) => void;
     /** Optional clip event handler for synced signature cast FX ('cast_slash', 'cast_impact', etc.) */
-    onEvent?: (eventId: string, root: THREE.Group, fx: FxSystem) => void;
+    onEvent?: (eventId: string, root: THREE.Group, fx: FxSystem, isShowcase: boolean) => void;
   };
 }
 
@@ -103,22 +110,26 @@ export function assembleHero(spec: HeroAssemblySpec, fx: FxSystem): HeroRig {
   const animator = new RigAnimator(spec.animProfile);
   let dashTrailAcc = 0;
 
-  return {
+  const hero: HeroRig = {
     heroId: spec.heroId,
     root: rig.root,
     setHeadgear: hooks.setHeadgear,
     castDuration: spec.animProfile.castDuration,
     cast: () => animator.triggerCast(),
-    triggerAttack: () => animator.triggerAttack(),
+    triggerAttack: (clip) => animator.triggerAttack(clip),
+    cancelAction: () => animator.cancelAction(),
+    getAttackOrigin: () => (hooks.attackOrigin ?? rig.bones.weaponSocket).getWorldPosition(new THREE.Vector3()),
     getActiveClipName: () => animator.getActiveClipName(),
     update: (time, dt, animState, _distTraveled, isShowcase, turnBank = 0) => {
       const events = animator.update(dt, animState, turnBank);
       applyPoseToRig(rig, animator.finalPose, animator.bankSpring.value);
+      if (hero.aimPoint && animator.isAttackActive()) {
+        hooks.aimWeapon?.(hero.aimPoint, animator.getActiveActionNormalized(), animator.getActiveClipName());
+      }
 
       // Apply physical cape spring lag on top of keyframed cape pose
       if (rig.bones.capePivot.children.length > 0) {
-        rig.bones.capePivot.rotation.x =
-          rig.rest.capePivot.rot.x + animator.capeSpring.value + Math.sin(time * 2.1) * 0.045;
+        rig.bones.capePivot.rotation.x += animator.capeSpring.value + Math.sin(time * 2.1) * 0.045;
       }
 
       // Emit synchronized footstep puffs & signature FX events
@@ -141,8 +152,8 @@ export function assembleHero(spec: HeroAssemblySpec, fx: FxSystem): HeroRig {
             1.5,
             1.0
           );
-        } else if (hooks.onEvent) {
-          hooks.onEvent(ev, rig.root, fx);
+        } else if (!hero.onActionEvent?.(ev)) {
+          hooks.onEvent?.(ev, rig.root, fx, isShowcase);
         }
       }
 
@@ -180,6 +191,7 @@ export function assembleHero(spec: HeroAssemblySpec, fx: FxSystem): HeroRig {
           isRun: animState === 'run' || animState === 'dash',
           isDash: animState === 'dash',
           castNorm: animator.getActiveActionNormalized(),
+          clipName: animator.getActiveClipName(),
           attackActive: animator.isAttackActive(),
           capeSpring: animator.capeSpring.value,
           plumeSpring: animator.plumeSpring.value,
@@ -188,4 +200,5 @@ export function assembleHero(spec: HeroAssemblySpec, fx: FxSystem): HeroRig {
       }
     },
   };
+  return hero;
 }

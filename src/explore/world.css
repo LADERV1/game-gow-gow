@@ -1,0 +1,313 @@
+.valley {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #e0aa93;
+  color: #fff5db;
+  font-family:
+    Figtree Variable,
+    system-ui,
+    sans-serif;
+  isolation: isolate;
+}
+.valley [hidden] {
+  display: none !important;
+}
+.valley .vista,
+.valley .vista canvas,
+.pins {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.valley canvas,
+.valley .stick {
+  touch-action: none;
+}
+.valley .vista canvas {
+  display: block;
+}
+.valley::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    #1c293957 0,
+    transparent 20%,
+    transparent 78%,
+    #3a23304a
+  );
+}
+.valley-head,
+.walk-tools {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.valley-head {
+  top: max(16px, env(safe-area-inset-top));
+}
+.place {
+  text-shadow:
+    0 2px 8px #352d3c,
+    0 1px 2px #433242;
+}
+.place small,
+.actions label span {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.place h1 {
+  font-family: Rakkas, Georgia, serif;
+  font-size: clamp(26px, 4.6vw, 49px);
+  line-height: 1;
+  margin: 2px 0 0;
+  color: #fff9dd;
+}
+.valley button,
+.valley select,
+.valley a {
+  pointer-events: auto;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.atlas-tools,
+.action-buttons {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.atlas-tools a,
+.valley .atlas-button,
+.action-buttons button,
+.actions select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid #e2c29f8a;
+  border-radius: 7px;
+  padding: 7px 14px;
+  background: #292637e8;
+  color: #fff3d7;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px #2e21383f;
+  text-decoration: none;
+}
+.valley button:focus-visible,
+.valley select:focus-visible,
+.valley a:focus-visible {
+  outline: 3px solid #fff3ae;
+  outline-offset: 3px;
+}
+.walk-tools {
+  bottom: max(17px, env(safe-area-inset-bottom));
+  align-items: flex-end;
+}
+.steering {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.valley .stick {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  border: 1px solid #fff1d7a1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #47364d4a, #3a304b88);
+  box-shadow: 0 0 0 4px #37283a20;
+  pointer-events: auto;
+}
+.stick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #ffebd59e;
+  border: 1px solid #fff4da;
+  transform: translate(
+    calc(-50% + var(--dx, 0px)),
+    calc(-50% + var(--dy, 0px))
+  );
+}
+.keyboard-tip,
+.map-hint {
+  color: #fff1dd;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #241727;
+  font-weight: 700;
+  background: #2f263ba8;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.actions {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+.actions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.actions label span {
+  color: #fff4db;
+  text-shadow: 0 1px 4px #291d34;
+}
+.actions select {
+  appearance: auto;
+  max-width: 165px;
+}
+.action-buttons button {
+  white-space: nowrap;
+  touch-action: none;
+  background: #493648e8;
+}
+@media (max-width: 950px) {
+  .steering .keyboard-tip {
+    display: none;
+  }
+}
+.action-buttons .flourish {
+  background: #f3c384;
+  color: #3c2a32;
+  border-color: #ffe3a7;
+}
+.action-buttons .primary {
+  background: #75422c;
+  color: #fff1cf;
+  border-color: #ffd299;
+}
+.valley[data-hero='dune_shade'] .action-buttons .primary {
+  background: #4a365d;
+  color: #f4e4ff;
+  border-color: #d2aafa;
+}
+.combat-feedback {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #282434dd;
+  color: #fff0d4;
+  border: 1px solid #ffddb074;
+  border-radius: 20px;
+  padding: 5px 13px;
+  font-weight: 650;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.combat-feedback:empty,
+.valley[data-atlas='true'] .combat-feedback {
+  display: none;
+}
+.action-buttons kbd {
+  font: inherit;
+  font-size: 10px;
+  opacity: 0.68;
+  margin-left: 6px;
+}
+.pins {
+  z-index: 2;
+  pointer-events: none;
+}
+.site-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+}
+.site-pin b,
+.site-pin span {
+  background: #2b2639f2;
+  border: 1px solid #e4bf97;
+  padding: 4px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #43364370;
+  font-size: 12px;
+}
+.site-pin b {
+  color: var(--pin);
+  border-radius: 99px;
+  width: 24px;
+  text-align: center;
+  padding: 3px;
+}
+.map-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.valley[data-atlas='true'] .walk-tools {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(76px, 1fr));
+    gap: 5px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .keyboard-tip,
+  .action-buttons kbd,
+  .actions label span {
+    display: none;
+  }
+  .valley-head,
+  .walk-tools {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .atlas-tools a,
+  .valley .atlas-button,
+  .action-buttons button,
+  .actions select {
+    padding: 6px 9px;
+  }
+  .place h1 {
+    max-width: 46vw;
+  }
+  .site-pin {
+    flex-direction: column;
+    gap: 0;
+    justify-content: center;
+  }
+  .site-pin span {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+  .valley .stick {
+    width: 80px;
+    height: 80px;
+  }
+  .map-hint {
+    font-size: 11px;
+  }
+}

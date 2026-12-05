@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { HERO_MAP } from '../data/heroes';
 import { STAGE_MAP } from '../data/stages';
-import type { HeroId, StageId, WardenHeadgear } from '../data/types';
+import type { HeroId, StageId, WardenHeadgear, WardenOutfit } from '../data/types';
 import { soundEngine } from '../audio/sound';
 import {
   drainSimEvents,
@@ -22,10 +22,11 @@ import {
   type InputState,
   type SimWorld,
 } from '../sim/world';
+import { getBrowserCameraPreview, getCombatFraming } from './combatCamera';
 import { EnemyVisualManager } from './enemies';
 import { FxSystem } from './fx';
 import { buildHeroRig, type HeroRig } from './heroes';
-import { easeOutCubic } from './kit';
+import { contactShadow, easeOutCubic } from './kit';
 import { DesertStage } from './stage';
 
 export interface JoystickState {
@@ -76,6 +77,7 @@ export interface GameViewportProps {
   showcaseAnim: ShowcaseAnimMode;
   worldRef: React.MutableRefObject<SimWorld | null>;
   wardenHeadgear: WardenHeadgear;
+  wardenOutfit: WardenOutfit;
   quality: 'auto' | 'high' | 'low';
   reduceMotion: boolean;
   onHudUpdate: (snap: HudSnapshot) => void;
@@ -113,6 +115,7 @@ export function GameViewport(props: GameViewportProps) {
     const initW = Math.max(container.clientWidth || window.innerWidth || 1280, 2);
     const initH = Math.max(container.clientHeight || window.innerHeight || 720, 2);
     const isMobile = detectMobileDevice();
+    const cameraPreset = getBrowserCameraPreview();
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isMobile,
@@ -184,11 +187,24 @@ export function GameViewport(props: GameViewportProps) {
     let currentHeroId: HeroId = propsRef.current.selectedHero;
     let currentStageId: StageId = propsRef.current.selectedStage;
     let lastQuality: 'auto' | 'high' | 'low' = propsRef.current.quality;
-    let heroRig: HeroRig = buildHeroRig(currentHeroId, fx);
+    const wardenRigs = new Map<WardenOutfit, HeroRig>();
+    const getRig = (heroId: HeroId, outfit: WardenOutfit): HeroRig => {
+      if (heroId !== 'sand_warden') return buildHeroRig(heroId, fx);
+      const existing = wardenRigs.get(outfit);
+      if (existing) return existing;
+      const created = buildHeroRig(heroId, fx, outfit);
+      wardenRigs.set(outfit, created);
+      return created;
+    };
+    let currentOutfit = propsRef.current.wardenOutfit;
+    let heroRig = getRig(currentHeroId, currentOutfit);
     const heroAnchor = new THREE.Group();
     heroAnchor.position.y = DAIS_TOP_Y;
     heroAnchor.add(heroRig.root);
     scene.add(heroAnchor);
+    const heroGroundShadow = contactShadow(1.48, 0.68);
+    heroGroundShadow.visible = false;
+    scene.add(heroGroundShadow);
 
     stage.applyStagePalette(currentStageId, HERO_MAP[currentHeroId].accentHex);
     stage.populateObstacles(generateStageObstacles(currentStageId, 1337), currentStageId);
@@ -623,10 +639,12 @@ export function GameViewport(props: GameViewportProps) {
 
       // Hot-swap hero rig on switch
       const targetHeroId = !isShowcase && world ? world.player.heroId : selectedHero;
-      if (targetHeroId !== currentHeroId) {
+      const targetOutfit = propsRef.current.wardenOutfit;
+      if (targetHeroId !== currentHeroId || (targetHeroId === 'sand_warden' && targetOutfit !== currentOutfit)) {
         heroAnchor.remove(heroRig.root);
         currentHeroId = targetHeroId;
-        heroRig = buildHeroRig(currentHeroId, fx);
+        currentOutfit = targetOutfit;
+        heroRig = getRig(currentHeroId, currentOutfit);
         heroAnchor.add(heroRig.root);
         heroPopProgress = 0;
         lastCastEnd = 0;
@@ -668,6 +686,7 @@ export function GameViewport(props: GameViewportProps) {
       }
 
       if (isShowcase) {
+        heroGroundShadow.visible = false;
         stage.daisGroup.visible = true;
         enemyVisuals.clear();
         fx.clearDynamic();
@@ -736,7 +755,8 @@ export function GameViewport(props: GameViewportProps) {
         stage.update(dt, elapsed, 0, 0, 0, 0, 72, false, true);
         fx.update(dt);
       } else if (world) {
-        stage.daisGroup.visible = true;
+        stage.daisGroup.visible = world.stageId !== 'dusk_erg';
+        heroGroundShadow.visible = true;
 
         if (mode === 'playing' && world.phase === 'playing') {
           let mx = joystick.active ? joystick.dx : 0;
@@ -766,8 +786,9 @@ export function GameViewport(props: GameViewportProps) {
         }
 
         const p = world.player;
-        const onDais = Math.hypot(p.x, p.z) < 2.25;
-        heroAnchor.scale.setScalar(0.82);
+        const onDais = stage.daisGroup.visible && Math.hypot(p.x, p.z) < 2.25;
+        heroGroundShadow.position.set(p.x, onDais ? DAIS_TOP_Y + 0.012 : 0.012, p.z);
+        heroAnchor.scale.setScalar(currentHeroId === 'sand_warden' ? 0.87 : 0.82);
         heroAnchor.position.set(p.x, onDais ? DAIS_TOP_Y : 0, p.z);
         heroAnchor.rotation.y = p.facing;
 
@@ -796,8 +817,7 @@ export function GameViewport(props: GameViewportProps) {
         fx.update(dt);
 
         // Smooth top-down action camera tuned for portrait & landscape phones + desktop
-        const isPortrait = camera.aspect < 0.85;
-        const isShortLandscape = !isPortrait && viewH < 480;
+        const framing = getCombatFraming(cameraPreset, camera.aspect, viewH < 480);
 
         // Dynamic swarm zoom-out when >14 enemies crowd the screen for mobile clarity
         const targetSwarmZoom = Math.max(0, Math.min(1, (world.enemies.length - 14) / 22));
@@ -806,10 +826,10 @@ export function GameViewport(props: GameViewportProps) {
         const openingFocus = world.stageId === 'dusk_erg' && !reduceMotion
           ? Math.max(0, 1 - world.elapsedSec / 18)
           : 0;
-        const camH = (isPortrait ? 22.8 : isShortLandscape ? 16.5 : 17.5) + swarmZoom * 2.6 - openingFocus * 2.5;
-        const camBack = (isPortrait ? 15.2 : isShortLandscape ? 12.2 : 13.5) + swarmZoom * 1.6 - openingFocus * 1.4;
-        const lookAheadX = p.vx * 0.22;
-        const lookAheadZ = p.vz * 0.22;
+        const camH = framing.height + swarmZoom * 2.6 - openingFocus * 2.5;
+        const camBack = framing.setback + swarmZoom * 1.6 - openingFocus * 1.4;
+        const lookAheadX = p.vx * framing.lookAhead;
+        const lookAheadZ = p.vz * framing.lookAhead;
 
         desiredCamPos.set(p.x + lookAheadX, camH, p.z + camBack + lookAheadZ);
         desiredCamLook.set(p.x + lookAheadX * 0.65, 0.55, p.z + lookAheadZ * 0.65);

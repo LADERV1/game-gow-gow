@@ -56,6 +56,8 @@ export interface AnimClip {
   duration: number;
   loop: boolean;
   mask: BoneMask;
+  /** Use the action's full pose during a gameplay-driven lunge. */
+  fullBodyDuringDash?: boolean;
   keyframes: Keyframe[];
   events?: ClipEventMarker[];
 }
@@ -71,6 +73,7 @@ export interface HeroAnimProfile {
   hovers?: boolean;
   /** Stride cycle speed multiplier for run animation */
   runRate?: number;
+  dashStyle?: 'shield';
   /** Primary attack animation style */
   attackStyle: AttackStyle;
   /** Signature cast animation style */

@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { BookOpen, Flame, FlaskConical, Lock, Play, Settings, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { HEROES, HERO_MAP } from '../data/heroes';
 import { STAGES } from '../data/stages';
-import { ELEMENT_META, type HeroId, type SaveData, type StageId, type WardenHeadgear } from '../data/types';
+import { ELEMENT_META, type HeroId, type SaveData, type StageId, type WardenHeadgear, type WardenOutfit } from '../data/types';
 import type { ShowcaseAnimMode } from '../render/GameViewport';
 import { HeroInspector } from './HeroInspector';
 import { StageSelector } from './StageSelector';
@@ -13,6 +14,7 @@ interface CampScreenProps {
   showcaseAnim: ShowcaseAnimMode;
   onSelectShowcaseAnim: (mode: ShowcaseAnimMode) => void;
   onSelectHeadgear: (choice: WardenHeadgear) => void;
+  onSelectOutfit: (choice: WardenOutfit) => void;
   onSelectPreviewHero: (id: HeroId) => void;
   onUnlockHero: (id: HeroId) => void;
   onSelectStage: (id: StageId) => void;
@@ -32,6 +34,7 @@ export function CampScreen({
   onSelectShowcaseAnim,
   onSelectPreviewHero,
   onSelectHeadgear,
+  onSelectOutfit,
   onUnlockHero,
   onSelectStage,
   onStartRun,
@@ -42,6 +45,7 @@ export function CampScreen({
   onOpenSettings,
   onToggleMute,
 }: CampScreenProps) {
+  const [inspectOpen, setInspectOpen] = useState(false);
   const hero = HERO_MAP[previewHeroId];
   const isUnlocked = save.unlockedHeroes.includes(previewHeroId);
   const canAfford = save.gold >= hero.unlockCost;
@@ -74,6 +78,7 @@ export function CampScreen({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
+          <a href="?explore=1" className="zellige-panel rounded-lg px-2 py-2 text-xs font-bold text-[#ffe1a1]" aria-label="Explore the valley">Explore</a>
           {onTestInside && <button
             type="button"
             onClick={onTestInside}
@@ -123,97 +128,107 @@ export function CampScreen({
       {/* Middle Region: Upper/Left stays wide open for 3D Hero Showcase turntable */}
       <div className="flex-1 min-h-0 flex items-end sm:items-center justify-end">
         <aside
-          className="pointer-events-auto zellige-panel rounded-xl max-h-full overflow-y-auto touch-pan-y w-full sm:w-[318px] p-2.5 sm:p-4 [@media(max-height:480px)]:p-2.5 flex flex-col gap-2 sm:gap-2.5 [@media(max-height:480px)]:gap-1.5"
+          className="pointer-events-auto zellige-panel rounded-xl max-h-full overflow-hidden w-full sm:w-[318px] p-2.5 sm:p-4 [@media(max-height:480px)]:p-2.5 flex flex-col gap-2 sm:gap-2.5 [@media(max-height:480px)]:gap-1.5"
           style={{ borderColor: `${hero.accent}55` }}
         >
-          {/* Hero Header */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <ElementIcon element={hero.element} size={19} />
-                <h2 className="font-display text-xl sm:text-[26px] [@media(max-height:480px)]:text-xl leading-none text-[#f7efe4] truncate">
-                  {hero.name}
-                </h2>
+          <div className="flex min-h-0 flex-col gap-2 overflow-y-auto touch-pan-y sm:gap-2.5 [@media(max-height:480px)]:gap-1.5">
+            {/* Hero Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <ElementIcon element={hero.element} size={19} />
+                  <h2 className="font-display text-xl sm:text-[26px] [@media(max-height:480px)]:text-xl leading-none text-[#f7efe4] truncate">
+                    {hero.name}
+                  </h2>
+                </div>
+                <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#bfb0cb] mt-0.5 truncate">
+                  {hero.role}
+                </p>
               </div>
-              <p className="text-[11px] sm:text-xs font-semibold tracking-wide text-[#bfb0cb] mt-0.5 truncate">
-                {hero.role}
-              </p>
+              <span
+                className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest shrink-0"
+                style={{ color: elMeta.color }}
+              >
+                {elMeta.label}
+              </span>
             </div>
-            <span
-              className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest shrink-0"
-              style={{ color: elMeta.color }}
-            >
-              {elMeta.label}
-            </span>
-          </div>
 
-          <p className="hidden lg:block [@media(max-height:640px)]:hidden text-xs leading-relaxed text-[#dfd3e8]">
-            {hero.blurb}
-          </p>
+            <p className="hidden lg:block [@media(max-height:640px)]:hidden text-xs leading-relaxed text-[#dfd3e8]">
+              {hero.blurb}
+            </p>
 
-          {/* Compact 3-Stat Bars (Desktop & tall tablets only to keep mobile hero showcase spacious) */}
-          <div className="hidden sm:grid [@media(max-height:500px)]:hidden grid-cols-3 gap-2">
-            {(
-              [
-                ['Power', hero.displayBars.power],
-                ['Speed', hero.displayBars.speed],
-                ['Guard', hero.displayBars.guard],
-              ] as const
-            ).map(([label, val]) => (
-              <div key={label} className="flex flex-col gap-1">
-                <div className="flex justify-between text-[10px] uppercase tracking-wider font-bold text-[#bfb0cb]">
-                  <span>{label}</span>
-                  <span className="tabular-nums text-[#f7efe4]">{val}</span>
+            {/* Compact 3-Stat Bars (Desktop & tall tablets only to keep mobile hero showcase spacious) */}
+            {!inspectOpen && <div className="hidden sm:grid [@media(max-height:500px)]:hidden grid-cols-3 gap-2">
+              {(
+                [
+                  ['Power', hero.displayBars.power],
+                  ['Speed', hero.displayBars.speed],
+                  ['Guard', hero.displayBars.guard],
+                ] as const
+              ).map(([label, val]) => (
+                <div key={label} className="flex flex-col gap-1">
+                  <div className="flex justify-between text-[10px] uppercase tracking-wider font-bold text-[#bfb0cb]">
+                    <span>{label}</span>
+                    <span className="tabular-nums text-[#f7efe4]">{val}</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#2a1c3f] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${val}%`, backgroundColor: hero.accent }}
+                    />
+                  </div>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#2a1c3f] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${val}%`, backgroundColor: hero.accent }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>}
+
+            <HeroInspector
+              hero={hero}
+              open={inspectOpen}
+              onToggle={() => setInspectOpen((open) => !open)}
+              headgear={save.wardenHeadgear ?? 'sun-helm'}
+              onSelectHeadgear={onSelectHeadgear}
+              outfit={save.wardenOutfit ?? 'sun-forged'}
+              onSelectOutfit={onSelectOutfit}
+            />
+
+            {!inspectOpen && <StageSelector stage={stage} highestStageIndex={save.highestStageIndex} onSelectStage={onSelectStage} />}
+
+            {/* Compact Keyframe Animation Preview Bar */}
+            <div className="grid grid-cols-4 gap-1 border-t border-white/10 pt-1.5">
+              {(
+                [
+                  ['idle', 'Idle'],
+                  ['run', 'Run'],
+                  ['attack', 'Attack'],
+                  ['dash', 'Dash'],
+                ] as const
+              ).map(([id, label]) => {
+                const active = showcaseAnim === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onSelectShowcaseAnim(id)}
+                    className={`py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border transition cursor-pointer ${
+                      active
+                        ? 'bg-[#2a1b40] text-[#fff6df]'
+                        : 'bg-[#170e26] border-white/10 text-[#b7a7c6] hover:border-white/30'
+                    }`}
+                    style={active ? { borderColor: hero.accent, color: hero.accent } : undefined}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <HeroInspector
-            hero={hero}
-            headgear={save.wardenHeadgear ?? 'sun-helm'}
-            onSelectHeadgear={onSelectHeadgear}
-          />
-
-          <StageSelector stage={stage} highestStageIndex={save.highestStageIndex} onSelectStage={onSelectStage} />
-
-          {/* Compact Keyframe Animation Preview Bar */}
-          <div className="grid grid-cols-4 gap-1 border-t border-white/10 pt-1.5">
-            {(
-              [
-                ['idle', 'Idle'],
-                ['run', 'Run'],
-                ['attack', 'Attack'],
-                ['dash', 'Dash'],
-              ] as const
-            ).map(([id, label]) => {
-              const active = showcaseAnim === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onSelectShowcaseAnim(id)}
-                  className={`py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border transition cursor-pointer ${
-                    active
-                      ? 'bg-[#2a1b40] text-[#fff6df]'
-                      : 'bg-[#170e26] border-white/10 text-[#b7a7c6] hover:border-white/30'
-                  }`}
-                  style={active ? { borderColor: hero.accent, color: hero.accent } : undefined}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <a href="?explore=shade" className="flex min-h-[44px] shrink-0 items-center justify-center rounded-lg border border-white/20 bg-[#221831] px-3 text-sm font-bold text-[#f7efe4] hover:border-white/50">
+            Training Arena
+          </a>
 
           {/* Action Row: Side-by-side on mobile & short landscape, stacked on desktop */}
-          <div className="sticky -bottom-2.5 z-10 flex flex-row gap-1.5 bg-[#150d22] py-1 sm:-bottom-4 sm:flex-col [@media(max-height:480px)]:-bottom-2.5 [@media(max-height:480px)]:flex-row">
+          <div className="shrink-0 flex flex-row gap-1.5 border-t border-white/10 pt-1.5 sm:flex-col [@media(max-height:480px)]:flex-row">
             <button
               type="button"
               onClick={onPreviewCast}

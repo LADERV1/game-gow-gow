@@ -148,7 +148,8 @@ export function applyPoseToRig(rig: HumanoidRig, pose: MutablePoseBuffer, bankRo
     const rest = rig.rest[id];
     const p = pose[id];
 
-    bone.position.set(rest.pos.x + p.pos[0], rest.pos.y + p.pos[1], rest.pos.z + p.pos[2]);
+    if (bone.userData.fixedGrip) bone.position.copy(rest.pos);
+    else bone.position.set(rest.pos.x + p.pos[0], rest.pos.y + p.pos[1], rest.pos.z + p.pos[2]);
     bone.rotation.set(
       rest.rot.x + p.rot[0],
       rest.rot.y + p.rot[1],

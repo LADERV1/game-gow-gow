@@ -953,12 +953,12 @@ const CLIP_ATTACK_DJINN_2: AnimClip = {
 
 const CLIP_CAST_SLAM: AnimClip = {
   id: 'cast_slam',
-  duration: 1.15,
+  duration: 0.93,
   loop: false,
   mask: 'full',
   events: [
-    { t: 0.32, id: 'cast_slash' },
-    { t: 0.4, id: 'cast_impact' },
+    { t: 0.065, id: 'cast_slash' },
+    { t: 0.11, id: 'cast_impact' },
   ],
   keyframes: [
     // Crouch anticipation
@@ -968,12 +968,12 @@ const CLIP_CAST_SLAM: AnimClip = {
         hips: { pos: [0, -0.04, 0], rot: [0.06, 0, 0], scale: [1.04, 0.96, 1] },
       },
     },
-    // Heroic leap & overhead blade windup
+    // Brief lift of the shield reads as anticipation before the snap.
     {
-      t: 0.28,
+      t: 0.06,
       ease: 'easeOut',
       bones: {
-        hips: { pos: [0, 0.36, -0.08], rot: [-0.22, -0.35, 0], scale: [0.92, 1.12, 0.94] },
+        hips: { pos: [0, 0.11, -0.04], rot: [-0.15, -0.26, 0], scale: [0.97, 1.05, 0.97] },
         spine: { rot: [-0.18, -0.25, 0] },
         head: { rot: [0.12, 0.25, 0] },
         leftLeg: { rot: [-0.45, 0, 0] },
@@ -985,9 +985,9 @@ const CLIP_CAST_SLAM: AnimClip = {
         capePivot: { rot: [0.65, 0, 0] },
       },
     },
-    // Thunderous downward shield & scimitar slam!
+    // Land in a braced position with the shield pushed forward.
     {
-      t: 0.42,
+      t: 0.12,
       ease: 'easeIn',
       bones: {
         hips: { pos: [0, -0.14, 0.26], rot: [0.34, 0.32, 0], scale: [1.18, 0.82, 1.12] },
@@ -997,14 +997,14 @@ const CLIP_CAST_SLAM: AnimClip = {
         rightLeg: { rot: [0.58, 0, 0] },
         rightShoulder: { rot: [0.32, 0.48, 0.25] },
         weaponSocket: { rot: [0.45, 0, 0] },
-        leftShoulder: { rot: [0.15, -0.1, -0.15] },
-        offhandSocket: { pos: [0, -0.14, 0.34], rot: [0.22, -0.15, 0] },
+        leftShoulder: { rot: [0.28, -0.17, -0.23] },
+        offhandSocket: { pos: [0, -0.16, 0.45], rot: [0.32, -0.15, 0] },
         capePivot: { rot: [1.05, 0, 0] },
       },
     },
     // Impact hold
     {
-      t: 0.62,
+      t: 0.49,
       ease: 'smooth',
       bones: {
         hips: { pos: [0, -0.09, 0.2], rot: [0.26, 0.24, 0], scale: [1.06, 0.94, 1.04] },

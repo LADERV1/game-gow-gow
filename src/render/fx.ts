@@ -1371,6 +1371,8 @@ export class FxSystem {
         }
         break;
       case 'nova':
+        // Sunbreak already draws its damage boundary in the signature event.
+        if (ev.abilityId === 'sig_sunbreak') break;
         this.ring(TMP_VEC_A, ev.colorHex, 0.35, ev.radius ?? 5.5, 0.58);
         this.groundLight(ev.x, ev.z, ev.colorHex, (ev.radius ?? 5.5) * 0.9, 0.42, 0.55);
         this.flash(new THREE.Vector3(ev.x, 0.9, ev.z), ev.colorHex, 2.5, 0.36);
@@ -1477,6 +1479,13 @@ export class FxSystem {
         });
         break;
       case 'signature':
+        if (ev.abilityId === 'sig_sunbreak') {
+          this.ring(TMP_VEC_A, ev.colorHex, 0.40, ev.radius ?? 8.5, 0.46);
+          this.groundLight(ev.x, ev.z, ev.colorHex, 4.2, 0.28, 0.26);
+          this.burstXYZ(ev.x, 0.20, ev.z, 0xffb96b, 22, 5.0, { up: 0.35, grav: 5, life: 0.38 });
+          break;
+        }
+
         this.ring(TMP_VEC_A, ev.colorHex, 0.35, Math.min(8.8, ev.radius ?? 7.5), 0.62);
         this.ring(TMP_VEC_A, 0xffffff, 0.2, Math.min(5.2, (ev.radius ?? 7.5) * 0.55), 0.42);
         this.groundLight(ev.x, ev.z, ev.colorHex, Math.min(8.5, ev.radius ?? 6.8), 0.52, 0.72);

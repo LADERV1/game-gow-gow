@@ -94,7 +94,7 @@ export function buildChibiHead(cfg: ChibiHeadConfig): THREE.Group {
 export function buildArmAssembly(pal: {
   sleeve: number;
   cuff: number;
-  hand: number;
+  hand?: number;
   rim?: number;
   sleeveSpec?: number;
   cuffSpec?: number;
@@ -104,7 +104,7 @@ export function buildArmAssembly(pal: {
   if (pal.bellSleeve) {
     place(arm, part(geo.cyl(0.095, 0.2, 0.46, 16), pal.sleeve, { rim: pal.rim }), 0, -0.22, 0);
     place(arm, part(geo.tor(0.19, 0.032), pal.cuff, { specAmt: pal.cuffSpec ?? 0.95 }), 0, -0.44, 0, Math.PI / 2, 0, 0);
-    place(arm, part(geo.sph(0.092, 14, 10), pal.hand), 0, -0.5, 0);
+    if (pal.hand !== undefined) place(arm, part(geo.sph(0.092, 14, 10), pal.hand), 0, -0.5, 0);
   } else {
     place(arm, part(geo.cap(0.092, 0.17, 12), pal.sleeve, { rim: pal.rim, specAmt: pal.sleeveSpec ?? 0 }), 0, -0.18, 0);
     place(
@@ -114,9 +114,25 @@ export function buildArmAssembly(pal: {
       -0.32,
       0
     );
-    place(arm, part(geo.sph(0.102, 14, 10), pal.hand, { specAmt: 0.25 }), 0, -0.43, 0.01);
+    if (pal.hand !== undefined) place(arm, part(geo.sph(0.102, 14, 10), pal.hand, { specAmt: 0.25 }), 0, -0.43, 0.01);
   }
   return arm;
+}
+
+/** The grip height is measured along the weapon's local shaft, before wrist rotation. */
+export function holdWeapon(socket: THREE.Group, weapon: THREE.Group, gripHeight: number, color: number, side: number) {
+  const wrist = new THREE.Group();
+  wrist.name = 'weapon-grip';
+  socket.userData.fixedGrip = true;
+  socket.add(wrist);
+  weapon.position.set(0, -gripHeight, 0);
+  wrist.add(weapon);
+  place(wrist, part(geo.sph(.084,12,8),color,{ink:.008}), -side*.039,0,-.014,0,0,0,.88,1.19,.78);
+  for(let i=0;i<3;i++){
+    place(wrist,part(geo.cap(.029,.045,8),color,{ink:.004}),side*.012,(i-1)*.043,.041,0,0,Math.PI/2);
+  }
+  place(wrist,part(geo.cap(.036,.049,8),color,{ink:.005}),side*.042,.035,-.015,.7,0,side*.45);
+  return wrist;
 }
 
 /** Shared stylized chibi leg (thigh/greave + optional cuff band) mounted at hip socket */

@@ -61,7 +61,8 @@ export function loadSaveData(): SaveData {
 
     return {
       version: CURRENT_VERSION,
-      wardenHeadgear: parsed.wardenHeadgear === 'oasis-helm' || parsed.wardenHeadgear === 'bare'
+      wardenOutfit: parsed.wardenOutfit === 'salt-road' ? 'salt-road' : 'sun-forged',
+      wardenHeadgear: parsed.wardenHeadgear === 'oasis-helm' || parsed.wardenHeadgear === 'desert-hood' || parsed.wardenHeadgear === 'bare'
         ? parsed.wardenHeadgear
         : 'sun-helm',
       gold: typeof parsed.gold === 'number' && Number.isFinite(parsed.gold) ? Math.max(0, Math.floor(parsed.gold)) : fallback.gold,

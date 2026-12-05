@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { FxSystem } from '../fx';
 import { bentConeGeo, createZelligeStarGeometry, geo, glow, groupAt, latheProfile, part, place } from '../kit';
-import { buildArmAssembly, buildBoot, buildChibiHead, buildEmberStaff, buildMagicOrb } from '../parts';
-import { assembleHero, heroWorldForward, heroWorldPos, type HeroRig } from './types';
+import { buildArmAssembly, buildBoot, buildCape, buildChibiHead, buildEmberStaff, buildMagicOrb, holdWeapon } from '../parts';
+import { assembleHero, heroWorldForward, type HeroRig } from './types';
 
 /**
  * 2. EMBER MAGE — Crimson Desert Pyromancer
@@ -80,18 +80,45 @@ export function buildEmberMage(fx: FxSystem): HeroRig {
           ],
           20
         );
-        place(bones.chest, part(mantleGeo, pal.robeD, { rim: pal.gold, rimAmt: 0.55, ink: 0.021 }), 0, -0.02, 0);
+        place(bones.chest, part(mantleGeo, 0x283852, { rim: pal.gold, rimAmt: 0.55, ink: 0.021 }), 0, -0.02, 0);
+        place(bones.chest,part(geo.tor(.44,.025),pal.gold),0,.005,0,Math.PI/2);
+        const cape = buildCape({ main: 0x213f50, trim: pal.gold, rim: 0x6cb3a6 }, 0.86);
+        cape.position.set(0.06,-0.04,-0.12);
+        cape.rotation.set(0.22,0,0.12);
+        bones.capePivot.add(cape);
+        place(cape,part(geo.tor(0.16,0.017),pal.gold,{ink:0}),0,-0.42,-0.14,0,0,0,1,1.22,1);
+        place(cape,part(createZelligeStarGeometry(0.12,0.048,8,0.017),0xffd587,{ink:0}),0,-0.42,-0.16);
+        for(const side of [-1,1]){
+          place(cape,part(geo.box(0.026,0.45,0.018),pal.gold,{ink:0}),side*.23,-.54,-.12,0,0,side*.14);
+        }
+        const grimoire=groupAt(bones.spine,-.29,-.10,-.28);
+        grimoire.rotation.set(-.19,-.5,-.22);
+        place(grimoire,part(geo.box(.26,.35,.09,.018),0x214452),0,0,0);
+        place(grimoire,part(geo.box(.22,.31,.075,.015),0xefd6a9),0,0,-.06);
+        place(grimoire,part(geo.box(.26,.35,.032,.018),0x214452),0,0,-.113);
+        place(grimoire,part(geo.box(.06,.35,.15,.01),pal.gold),-.10,0,-.044);
+        place(grimoire,part(geo.box(.095,.095,.018),pal.gold),.025,.012,-.14,0,0,.785);
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6;
+          place(bones.spine,part(geo.oct(.058),i%2?pal.gold:0x2f6570,{ink:0}),Math.sin(a)*.56,-.48,Math.cos(a)*.56,0,a,0,.8,1.6,.42);
+        }
         place(bones.chest, part(geo.tor(0.28, 0.055), pal.gold, { specAmt: 0.95, specPow: 36 }), 0, 0.3, 0, Math.PI / 2, 0, 0);
         place(bones.spine, part(geo.tor(0.29, 0.046), pal.gold, { specAmt: 0.95, specPow: 34 }), 0, 0.24, 0, Math.PI / 2, 0, 0);
 
-        const stole = place(bones.spine, part(geo.box(0.16, 0.5, 0.045, 0.018), pal.robeD, { ink: 0.015 }), 0.04, -0.02, 0.38, 0.16, 0, 0);
-        place(stole, part(geo.box(0.165, 0.065, 0.052, 0.016), pal.gold, { specAmt: 0.95, ink: 0.015 }), 0, -0.23, 0);
-        place(bones.chest, glow(createZelligeStarGeometry(0.085, 0.045, 8, 0.025), pal.ember, 2.0), 0, 0.14, 0.34);
+        const stole = place(bones.spine,part(geo.box(0.18,0.66,0.038,0.015),0x284e5b,{ink:0.008}),
+          0.05,-0.24,0.46,-0.37,0,-0.08);
+        for(const side of [-1,1]){
+          place(stole,part(geo.box(0.013,0.62,0.014),pal.gold,{ink:0}),side*0.074,0,0.023);
+        }
+        for(const y of [-0.21,0,0.21]){
+          place(stole,part(geo.oct(0.048),pal.gold,{ink:0}),0,y,0.029,0,0,0,0.8,1.4,0.26);
+        }
+        place(bones.chest,part(createZelligeStarGeometry(0.092,0.042,8,0.025),pal.gold,{ink:0.004}),0,0.13,0.395,-0.35,0,0);
 
         // Bell-sleeved arms
         bones.rightShoulder.rotation.set(-0.62, 0, 0.52);
         bones.rightShoulder.add(
-          buildArmAssembly({ sleeve: pal.robeD, cuff: pal.gold, hand: pal.skin, rim: pal.ember, bellSleeve: true })
+          buildArmAssembly({ sleeve: pal.robeD, cuff: pal.gold, rim: pal.ember, bellSleeve: true })
         );
         bones.leftShoulder.rotation.set(-0.88, 0, -0.26);
         bones.leftShoulder.add(
@@ -100,9 +127,8 @@ export function buildEmberMage(fx: FxSystem): HeroRig {
 
         // Standalone Ember Brazier Staff mounted in right weaponSocket
         const staff = buildEmberStaff(pal);
-        staff.group.position.set(0.0, -0.82, 0.04);
-        staff.group.rotation.set(0.55, 0, -0.45);
-        bones.weaponSocket.add(staff.group);
+        const wrist = holdWeapon(bones.weaponSocket, staff.group, .83, pal.skin, 1);
+        wrist.rotation.set(.58, 0, -.64);
 
         // Standalone Floating Flame Orb in left offhandSocket
         const palmFlame = buildMagicOrb(pal.ember, { radius: 0.075, haloSize: 0.68, scaleY: 1.45 });
@@ -147,8 +173,29 @@ export function buildEmberMage(fx: FxSystem): HeroRig {
         place(hat, part(geo.cyl(0.085, 0.085, 0.04, 14), pal.gold, { specAmt: 0.95, ink: 0.015 }), 0, 0.14, 0.44, Math.PI / 2, 0, 0);
         place(hat, glow(geo.sph(0.06, 12, 8), pal.ember, 2.0), 0, 0.14, 0.47);
         bones.head.add(hat);
+        const braid = groupAt(bones.head, -0.23, -0.1, -0.32);
+        for(let i=0;i<5;i++) {
+          const taper=1-i*0.09;
+          place(braid,part(geo.sph(.105,12,8),i%2?0x542821:0x673123,{ink:.009}),-.026*(i%2),-.083*i,-.032*i,0,0,.2,taper,1.15*taper,taper);
+        }
+        place(braid,part(geo.tor(.065,.018),pal.gold,{ink:0}),0,-.37,-.12,Math.PI/2);
+        const shaftAxis = new THREE.Vector3(), aimAxis = new THREE.Vector3();
+        const correction = new THREE.Quaternion(), aimed = new THREE.Quaternion();
+        const vertical = new THREE.Vector3(0,1,0);
 
         return {
+          attackOrigin: staff.orbCore,
+          aimWeapon: (target, phase, clipName) => {
+            const socket = bones.weaponSocket;
+            aimAxis.copy(target);
+            socket.parent!.worldToLocal(aimAxis).sub(socket.position).normalize();
+            shaftAxis.copy(vertical).applyQuaternion(wrist.quaternion).applyQuaternion(socket.quaternion);
+            correction.setFromUnitVectors(shaftAxis, aimAxis);
+            aimed.copy(socket.quaternion).premultiply(correction);
+            const release = clipName === 'attack_flame_fan' ? 0.63 : 0.42;
+            const blend = THREE.MathUtils.smoothstep(phase,0.04,0.32) * (1-THREE.MathUtils.smoothstep(phase,release,1));
+            socket.quaternion.slerp(aimed,blend);
+          },
           onFrame: (ctx) => {
             const lift = (ctx.attackActive ? 0.55 : 0) + (ctx.castNorm >= 0 ? Math.sin(ctx.castNorm * Math.PI) : 0);
             hatSpire.rotation.x = ctx.plumeSpring * 0.65;
@@ -166,16 +213,17 @@ export function buildEmberMage(fx: FxSystem): HeroRig {
               sp.position.set(Math.cos(a) * r, Math.sin(a * 1.3) * 0.12, Math.sin(a) * r);
             });
           },
-          onEvent: (ev, root, fxSys) => {
-            if (ev === 'cast_impact') {
-              const from = heroWorldPos(root, 0.72, 2.05, 0.38);
-              const dir = heroWorldForward(root).add(new THREE.Vector3(0, -0.42, 0));
+          onEvent: (ev, root, fxSys, isShowcase) => {
+            if (ev === 'cast_impact' && isShowcase) {
+              const from = staff.orbCore.getWorldPosition(new THREE.Vector3());
+              const dir = heroWorldForward(root);
+              dir.y = -from.y / 12;
               fxSys.flash(from, pal.ember, 1.8, 0.3);
               fxSys.orb({
                 from,
                 dir,
-                speed: 9.5,
-                dist: 4.3,
+                speed: 18,
+                dist: 12,
                 color: pal.ember,
                 radius: 0.2,
                 onHit: (pos) => {

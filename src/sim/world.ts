@@ -371,6 +371,13 @@ export function generateStageObstacles(stageId: StageId, seed: number): WorldObs
     pushUnique({ x: gx + perpX * 6.5, z: gz + perpZ * 6.5, radius: 0.45, kind: 'lantern', rotation: rot, scale: 1.05 }, 4);
   }
 
+  if (stageId === 'dusk_erg') {
+    // Low remnants flank the entrance and leave the central combat lane open.
+    pushUnique({ x: -3.7, z: -6.1, radius: 0.92, kind: 'pillar', rotation: 0.36, scale: 0.76 }, 4);
+    pushUnique({ x: 3.5, z: -7.9, radius: 0.64, kind: 'rock', rotation: -0.5, scale: 0.88 }, 4);
+    pushUnique({ x: 4.1, z: -4.2, radius: 0.43, kind: 'lantern', rotation: -0.2, scale: 0.78 }, 4);
+  }
+
   // Iconic North-East & North-West courtyard framing arches visible immediately on run start
   pushUnique({ x: 9.8, z: -11.5, radius: 1.1, kind: 'arch', rotation: -0.52, scale: 1.2 }, 4);
   pushUnique({ x: -10.2, z: -11.2, radius: 1.1, kind: 'arch', rotation: 0.52, scale: 1.15 }, 4);
@@ -1311,6 +1318,7 @@ function fireAbility(world: SimWorld, def: AbilityDef, level: number, isSignatur
       colorHex: primaryHex,
       radius: radius,
       label: def.name,
+      abilityId: def.id,
       element: def.element,
     });
     if (def.id === 'sig_sunbreak') {
@@ -1442,6 +1450,7 @@ function fireAbility(world: SimWorld, def: AbilityDef, level: number, isSignatur
     }
     world.events.push({
       type: 'nova',
+      abilityId: def.id,
       x: cx,
       z: cz,
       radius,
